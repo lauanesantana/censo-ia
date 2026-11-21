@@ -13,7 +13,11 @@ public class TextToSql {
             System.out.println("Consulta bloqueada: só é permitido SELECT.");
             return;
         }
-        dao.executar(sql);
+
+        String resultado = dao.executar(sql);
+        if (resultado != null) {
+            System.out.println("\nInsight:\n" + gerarInsight(pergunta, resultado));
+        }
     }
 
     // 1) pede para a IA escrever o SQL
@@ -29,15 +33,29 @@ public class TextToSql {
             - Os dados são do ano 2023. pib_per_capita está em reais.
             - oferta_curso.id_municipio é a cidade onde o curso é oferecido.
             - Não termine o comando com ponto e vírgula.
+            - Sempre inclua no SELECT a coluna usada para ordenar ou calcular (ex.: o valor do ranking).
+            - Quando listar municípios, inclua também a sigla_uf.
 
             Tabelas disponíveis:
             """ + EsquemaBanco.descrever();
 
-        String resposta = ia.perguntar(instrucao, pergunta);
-        return limpar(resposta);
+        return limpar(ia.perguntar(instrucao, pergunta));
     }
 
-    // 2) tira ``` e ; que a IA às vezes coloca
+    // 2) pede para a IA explicar o resultado
+    private String gerarInsight(String pergunta, String resultado) throws Exception {
+                String instrucao = """
+            Você é um analista de dados. Escreva em português 2 ou 3 frases curtas
+            sobre o resultado. Não repita a lista inteira: destaque padrões, como
+            quem lidera, a diferença entre o maior e o menor, e concentração por
+            estado ou região. Use apenas os números do resultado; não invente dados.
+            Não mencione fontes, ferramentas nem o que falta nos dados.
+            """;
+        String mensagem = "Pergunta: " + pergunta + "\n\nResultado:\n" + resultado;
+        return ia.perguntar(instrucao, mensagem);
+    }
+
+    // tira ``` e ; que a IA às vezes coloca
     private String limpar(String sql) {
         sql = sql.replace("```sql", "").replace("```", "").trim();
         if (sql.endsWith(";")) {
@@ -46,7 +64,7 @@ public class TextToSql {
         return sql;
     }
 
-    // 3) segurança: só deixa passar SELECT
+    // segurança: só deixa passar SELECT
     private boolean sqlSeguro(String sql) {
         String s = sql.toUpperCase();
         boolean comecaCerto = s.startsWith("SELECT") || s.startsWith("WITH");
