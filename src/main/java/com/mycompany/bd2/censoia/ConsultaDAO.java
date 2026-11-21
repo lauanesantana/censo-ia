@@ -1,0 +1,65 @@
+package com.mycompany.bd2.censoia;
+
+import java.math.BigDecimal;
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.ResultSetMetaData;
+import java.sql.Statement;
+import java.sql.Types;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
+import java.util.Locale;
+
+public class ConsultaDAO {
+
+    // formato brasileiro: 14.689.500.266 e 60.643,28
+    private final DecimalFormat formatoBR =
+        new DecimalFormat("#,##0.##", new DecimalFormatSymbols(Locale.forLanguageTag("pt-BR")));
+
+    public void executar(String sql) {
+        try (Connection con = ConexaoOracle.conectar();
+             Statement st = con.createStatement();
+             ResultSet rs = st.executeQuery(sql)) {
+
+            ResultSetMetaData meta = rs.getMetaData();
+            int qtdColunas = meta.getColumnCount();
+
+            // imprime o nome das colunas
+            for (int i = 1; i <= qtdColunas; i++) {
+                System.out.print(meta.getColumnName(i) + " | ");
+            }
+            System.out.println();
+
+            // imprime cada linha do resultado
+            while (rs.next()) {
+                for (int i = 1; i <= qtdColunas; i++) {
+                    System.out.print(formatar(rs, meta, i) + " | ");
+                }
+                System.out.println();
+            }
+
+        } catch (Exception e) {
+            System.out.println("Erro: " + e.getMessage());
+        }
+    }
+
+    // formata números no padrão brasileiro (menos códigos e ano)
+    private String formatar(ResultSet rs, ResultSetMetaData meta, int i) throws Exception {
+        String nomeColuna = meta.getColumnName(i).toUpperCase();
+        int tipo = meta.getColumnType(i);
+
+        boolean ehNumero = tipo == Types.NUMERIC || tipo == Types.DECIMAL
+                        || tipo == Types.INTEGER || tipo == Types.DOUBLE || tipo == Types.FLOAT;
+        boolean ehCodigo = nomeColuna.startsWith("ID_") || nomeColuna.equals("ANO");
+
+        if (!ehNumero || ehCodigo) {
+            return rs.getString(i);
+        }
+
+        BigDecimal valor = rs.getBigDecimal(i);
+        if (valor == null) {
+            return "-";
+        }
+        return formatoBR.format(valor);
+    }
+}
