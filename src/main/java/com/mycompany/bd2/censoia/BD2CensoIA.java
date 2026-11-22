@@ -1,5 +1,6 @@
 package com.mycompany.bd2.censoia;
 
+import com.mycompany.bd2.censoia.service.TextToSql;
 import java.util.Scanner;
 
 public class BD2CensoIA {

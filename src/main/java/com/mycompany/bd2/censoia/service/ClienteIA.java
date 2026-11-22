@@ -1,5 +1,6 @@
-package com.mycompany.bd2.censoia;
+package com.mycompany.bd2.censoia.service;
 
+import com.mycompany.bd2.censoia.config.Config;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;

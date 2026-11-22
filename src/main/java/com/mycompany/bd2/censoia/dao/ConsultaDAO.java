@@ -1,5 +1,9 @@
-package com.mycompany.bd2.censoia;
+package com.mycompany.bd2.censoia.dao;
 
+import com.mycompany.bd2.censoia.model.Resultado;
+import com.mycompany.bd2.censoia.config.ConexaoOracle;
+import java.util.ArrayList;
+import java.util.List;
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.ResultSet;
@@ -79,6 +83,33 @@ public class ConsultaDAO {
             return "-";
         }
         return formatoBR.format(valor);
+    }
+    
+    
+    // devolve colunas e linhas separadas 
+    public Resultado consultar(String sql) throws Exception {
+        List<String> colunas = new ArrayList<>();
+        List<List<String>> linhas = new ArrayList<>();
+
+        try (Connection con = ConexaoOracle.conectar();
+             Statement st = con.createStatement();
+             ResultSet rs = st.executeQuery(sql)) {
+
+            ResultSetMetaData meta = rs.getMetaData();
+            int qtdColunas = meta.getColumnCount();
+
+            for (int i = 1; i <= qtdColunas; i++) {
+                colunas.add(meta.getColumnName(i));
+            }
+            while (rs.next() && linhas.size() < MAX_LINHAS) {
+                List<String> linha = new ArrayList<>();
+                for (int i = 1; i <= qtdColunas; i++) {
+                    linha.add(formatar(rs, meta, i));
+                }
+                linhas.add(linha);
+            }
+        }
+        return new Resultado(colunas, linhas);
     }
 }
 

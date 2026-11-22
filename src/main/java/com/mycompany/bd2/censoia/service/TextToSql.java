@@ -1,4 +1,10 @@
-package com.mycompany.bd2.censoia;
+package com.mycompany.bd2.censoia.service;
+
+import com.mycompany.bd2.censoia.service.ClienteIA;
+import com.mycompany.bd2.censoia.dao.ConsultaDAO;
+import com.mycompany.bd2.censoia.model.EsquemaBanco;
+import com.mycompany.bd2.censoia.model.Resultado;
+import java.util.List;
 
 public class TextToSql {
 
@@ -6,18 +12,32 @@ public class TextToSql {
     private final ConsultaDAO dao = new ConsultaDAO();
 
     public void responder(String pergunta) throws Exception {
+        RespostaAgente res = responderEstruturado(pergunta);
+        System.out.println("\nSQL gerado:\n" + res.sql() + "\n");
+        System.out.println("\nInsight:\n" + res.insight());
+    }
+    
+    public record RespostaAgente(String sql, Resultado dados, String insight) {}
+
+    public RespostaAgente responderEstruturado(String pergunta) throws Exception {
         String sql = gerarSql(pergunta);
-        System.out.println("\nSQL gerado:\n" + sql + "\n");
-
         if (!sqlSeguro(sql)) {
-            System.out.println("Consulta bloqueada: só é permitido SELECT.");
-            return;
+            throw new SecurityException("Consulta bloqueada: só é permitido SELECT.");
         }
 
-        String resultado = dao.executar(sql);
-        if (resultado != null) {
-            System.out.println("\nInsight:\n" + gerarInsight(pergunta, resultado));
+        Resultado dados = dao.consultar(sql);
+
+        StringBuilder resumoTexto = new StringBuilder();
+        resumoTexto.append(String.join(" | ", dados.colunas())).append("\n");
+        for (List<String> linha : dados.linhas()) {
+            resumoTexto.append(String.join(" | ", linha)).append("\n");
         }
+        if (dados.linhas().isEmpty()) {
+            resumoTexto.append("(nenhum resultado)");
+        }
+
+        String insight = gerarInsight(pergunta, resumoTexto.toString());
+        return new RespostaAgente(sql, dados, insight);
     }
 
     // 1) pede para a IA escrever o SQL
@@ -27,16 +47,15 @@ public class TextToSql {
             Regras:
             - Responda SOMENTE com o comando SQL, sem explicação e sem ```.
             - Use apenas SELECT. Nunca use INSERT, UPDATE, DELETE, DROP ou similares.
-            - Use somente as tabelas e colunas abaixo.
+            - Use somente as views e colunas abaixo. Não existem outras tabelas.
             - Para limitar linhas use FETCH FIRST n ROWS ONLY (nunca LIMIT).
             - Para comparar nomes use UPPER(coluna) LIKE UPPER('%texto%').
             - Os dados são do ano 2023. pib_per_capita está em reais.
-            - oferta_curso.id_municipio é a cidade onde o curso é oferecido.
             - Não termine o comando com ponto e vírgula.
             - Sempre inclua no SELECT a coluna usada para ordenar ou calcular (ex.: o valor do ranking).
             - Quando listar municípios, inclua também a sigla_uf.
 
-            Tabelas disponíveis:
+            Views disponíveis:
             """ + EsquemaBanco.descrever();
 
         return limpar(ia.perguntar(instrucao, pergunta));
