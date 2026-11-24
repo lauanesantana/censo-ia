@@ -27,6 +27,7 @@ public class Config {
     }
 
     public static String get(String chave) {
-        return PROPS.getProperty(chave);
+        String env = System.getenv(chave.toUpperCase().replace('.', '_'));
+        return env != null && !env.isBlank() ? env : PROPS.getProperty(chave);
     }
 }

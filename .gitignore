@@ -1,3 +1,15 @@
 target/
 nbproject/private/
 config.properties
+# Credenciais e arquivos de configuração
+**/config.properties
+.env
+.env.*
+
+# Arquivos gerados e temporários
+*.log
+*.class
+
+# Configurações locais de IDE
+.idea/
+.vscode/

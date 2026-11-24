@@ -47,7 +47,7 @@ public class TextToSql {
             Regras:
             - Responda SOMENTE com o comando SQL, sem explicação e sem ```.
             - Use apenas SELECT. Nunca use INSERT, UPDATE, DELETE, DROP ou similares.
-            - Use somente as views e colunas abaixo. Não existem outras tabelas.
+            - Use somente as views e colunas abaixo. Não existem outras tabelas.\n            - Evite WITH, UNION, subconsultas e funções não listadas.
             - Para limitar linhas use FETCH FIRST n ROWS ONLY (nunca LIMIT).
             - Para comparar nomes use UPPER(coluna) LIKE UPPER('%texto%').
             - Os dados são do ano 2023. pib_per_capita está em reais.
@@ -83,12 +83,12 @@ public class TextToSql {
         return sql;
     }
 
-    // segurança: só deixa passar SELECT
     private boolean sqlSeguro(String sql) {
-        String s = sql.toUpperCase();
-        boolean comecaCerto = s.startsWith("SELECT") || s.startsWith("WITH");
-        boolean temProibido = s.contains(";")
-            || s.matches("(?s).*\\b(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|TRUNCATE|GRANT|MERGE|BEGIN|EXECUTE)\\b.*");
-        return comecaCerto && !temProibido;
+        try {
+            SqlGuard.validar(sql);
+            return true;
+        } catch (SecurityException ex) {
+            return false;
+        }
     }
 }

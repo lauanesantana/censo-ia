@@ -12,7 +12,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.stream.Collectors;
+
 
 @WebServlet("/api/agente")
 public class AgenteServlet extends HttpServlet {
@@ -27,11 +27,23 @@ public class AgenteServlet extends HttpServlet {
         resp.setCharacterEncoding("UTF-8");
 
         try {
-            String corpo = req.getReader().lines().collect(Collectors.joining("\n"));
+            java.io.BufferedReader reader = req.getReader();
+            StringBuilder input = new StringBuilder();
+            char[] buf = new char[1024];
+            int size;
+            while ((size = reader.read(buf)) != -1) {
+                input.append(buf, 0, size);
+                if (input.length() > 8192) {
+                    resp.setStatus(413);
+                    resp.getWriter().write(gson.toJson(Map.of("erro", "Pergunta muito grande.")));
+                    return;
+                }
+            }
+            String corpo = input.toString();
             JsonObject jsonReq = JsonParser.parseString(corpo).getAsJsonObject();
             String pergunta = jsonReq.has("pergunta") ? jsonReq.get("pergunta").getAsString().trim() : "";
 
-            if (pergunta.isEmpty()) {
+            if (pergunta.isEmpty() || pergunta.length() > 1000) {
                 resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
                 resp.getWriter().write(gson.toJson(Map.of("erro", "Digite uma pergunta antes de enviar.")));
                 return;
@@ -50,9 +62,9 @@ public class AgenteServlet extends HttpServlet {
         } catch (SecurityException ex) {
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             resp.getWriter().write(gson.toJson(Map.of("erro", ex.getMessage())));
-        } catch (Throwable ex) {
+        } catch (Exception ex) {
             resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-            resp.getWriter().write(gson.toJson(Map.of("erro", String.valueOf(ex.getMessage()))));
+            resp.getWriter().write(gson.toJson(Map.of("erro", "Erro interno ao processar a solicitação.")));
         }
     }
 }

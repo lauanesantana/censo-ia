@@ -26,6 +26,8 @@ public class DescobertasServlet extends HttpServlet {
         resp.setContentType("application/json");
         resp.setCharacterEncoding("UTF-8");
         try (Connection con = ConexaoOracle.conectar(); Statement st = con.createStatement()) {
+            st.setQueryTimeout(8);
+            st.setMaxRows(100);
 
             Map<String, Object> d = new LinkedHashMap<>();
             d.put("ano", ANO);
@@ -108,9 +110,9 @@ public class DescobertasServlet extends HttpServlet {
 
             resp.getWriter().write(new Gson().toJson(d));
 
-        } catch (Throwable ex) {
+        } catch (Exception ex) {
             resp.setStatus(500);
-            resp.getWriter().write(new Gson().toJson(Map.of("erro", String.valueOf(ex.getMessage()))));
+            resp.getWriter().write(new Gson().toJson(Map.of("erro", "Erro interno ao consultar dados.")));
         }
     }
 

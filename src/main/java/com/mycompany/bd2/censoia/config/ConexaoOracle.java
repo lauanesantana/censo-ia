@@ -14,6 +14,9 @@ public class ConexaoOracle {
         } catch (ClassNotFoundException e) {
             throw new SQLException("Driver Oracle não encontrado no projeto", e);
         }
+        if (!"APP_ANALISTA".equalsIgnoreCase(Config.get("db.usuario"))) {
+            throw new SQLException("A aplicação deve utilizar exclusivamente APP_ANALISTA.");
+        }
         return DriverManager.getConnection(
             Config.get("db.url"),
             Config.get("db.usuario"),

@@ -27,9 +27,9 @@ public class RegioesServlet extends HttpServlet {
         try {
             Resultado resultado = new ConsultaDAO().consultar(SQL);
             resp.getWriter().write(new Gson().toJson(resultado));
-        } catch (Throwable e) {
+        } catch (Exception e) {
             resp.setStatus(500);
-            resp.getWriter().write(new Gson().toJson(Map.of("erro", String.valueOf(e.getMessage()))));
+            resp.getWriter().write(new Gson().toJson(Map.of("erro", "Erro interno ao consultar dados.")));
         }
     }
 }

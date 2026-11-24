@@ -5,6 +5,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.net.URI;
+import java.time.Duration;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -14,7 +15,7 @@ public class ClienteIA {
     private static final String URL_BASE =
         "https://generativelanguage.googleapis.com/v1beta/models/";
 
-    private final HttpClient http = HttpClient.newHttpClient();
+    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
 
     public String perguntar(String instrucao, String pergunta) throws Exception {
         // 1) monta o JSON que vai para o Gemini
@@ -30,13 +31,14 @@ public class ClienteIA {
         HttpRequest req = HttpRequest.newBuilder()
                 .uri(URI.create(url))
                 .header("Content-Type", "application/json")
+                .timeout(Duration.ofSeconds(20))
                 .POST(HttpRequest.BodyPublishers.ofString(corpo.toString()))
                 .build();
 
         // 3) envia e espera a resposta
         HttpResponse<String> resp = http.send(req, HttpResponse.BodyHandlers.ofString());
         if (resp.statusCode() != 200) {
-            throw new RuntimeException("Gemini respondeu " + resp.statusCode() + ": " + resp.body());
+            throw new RuntimeException("Serviço de IA indisponível (HTTP " + resp.statusCode() + ").");
         }
 
         // 4) tira o texto de dentro do JSON de resposta

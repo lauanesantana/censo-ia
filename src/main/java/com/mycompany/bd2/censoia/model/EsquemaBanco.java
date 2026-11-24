@@ -17,7 +17,11 @@ public class EsquemaBanco {
             FROM all_tab_columns c
             LEFT JOIN all_tab_comments t
                    ON t.owner = c.owner AND t.table_name = c.table_name
-            WHERE c.owner = 'PROJETO'
+            WHERE c.owner = 'PROJETO' AND c.table_name IN (
+                'DADOS_CURSOS','DETALHES_OFERTAS','RENDA_ACESSO_MUNICIPIO',
+                'ACESSO_CANDIDATO_ESC_PUBLICA','MUNICIPIO_FAIXA_RENDA','MUNICIPIOS_SEM_CURSO',
+                'COBERTURA_ENSINO_UF','RANKING_CONCORRENCIA_CURSO','PERFIL_CATEGORIA_REGIAO',
+                'FAIXA_RENDA_ACESSO','RESUMO_UF_ANO')
             GROUP BY c.table_name
             ORDER BY c.table_name
             """;
