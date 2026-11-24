@@ -7,6 +7,10 @@ import java.sql.Statement;
 
 public class EsquemaBanco {
 
+    // ===== DECIDIR NA REUNIÃO: quais views a IA enxerga =====
+    // Versão da Sarah (comentada) — a linha do WHERE era só esta (todas as views do usuário):
+    //         WHERE c.owner = 'PROJETO'
+    // Versão do Murilo (ativa): WHERE com a lista IN das 11 views permitidas
     // Descreve para a IA as views que o usuário atual pode ler (e o comentário de cada uma)
     public static String descrever() throws Exception {
         String sql = """
@@ -35,5 +39,21 @@ public class EsquemaBanco {
             }
         }
         return mapa.toString();
+    }
+
+    // Anos que existem no banco (para a IA saber o que pode consultar)
+    public static String anosDisponiveis() throws Exception {
+        StringBuilder anos = new StringBuilder();
+        try (Connection con = ConexaoOracle.conectar();
+             Statement st = con.createStatement();
+             ResultSet rs = st.executeQuery("SELECT DISTINCT ano FROM cobertura_ensino_uf ORDER BY ano")) {
+            while (rs.next()) {
+                if (anos.length() > 0) {
+                    anos.append(", ");
+                }
+                anos.append(rs.getString(1));
+            }
+        }
+        return anos.toString();
     }
 }
